@@ -510,6 +510,45 @@
             </div>
         </div>
 
+        <!-- MODAL กลางจอ: แจ้งเตือนสรุปผลการอัปโหลดสลิป (เห็นชัดเจน) -->
+        <div id="upload-result-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-5">
+            <div class="w-full max-w-[380px] bg-darkcard border border-zinc-700/90 rounded-3xl p-5 shadow-2xl space-y-4">
+                <div class="flex flex-col items-center text-center">
+                    <div id="upload-result-icon-box" class="w-14 h-14 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 mb-3">
+                        <i data-lucide="check-circle-2" class="w-8 h-8"></i>
+                    </div>
+                    <h3 id="upload-result-title" class="text-lg font-bold text-white">อัปโหลดเสร็จสิ้น!</h3>
+                    <p id="upload-result-subtitle" class="text-xs text-zinc-400 mt-1">สรุปผลการตรวจสอบสลิปทั้งหมด</p>
+                </div>
+
+                <!-- กล่องสรุปตัวเลข -->
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div class="bg-emerald-500/10 border border-emerald-500/25 rounded-2xl p-3 text-center">
+                        <div class="text-[11px] text-emerald-300/80">อ่านสำเร็จ (ไม่ซ้ำ)</div>
+                        <div id="upload-result-success-count" class="text-2xl font-bold text-emerald-400 mt-0.5">0</div>
+                    </div>
+                    <div class="bg-amber-500/10 border border-amber-500/25 rounded-2xl p-3 text-center">
+                        <div class="text-[11px] text-amber-300/80">พบสลิปซ้ำ / คัดออก</div>
+                        <div id="upload-result-dup-count" class="text-2xl font-bold text-amber-400 mt-0.5">0</div>
+                    </div>
+                </div>
+
+                <!-- รายการสลิปที่ซ้ำ -->
+                <div id="upload-result-dup-section" class="hidden space-y-2">
+                    <div class="text-xs font-semibold text-amber-300 flex items-center gap-1.5">
+                        <i data-lucide="copy-x" class="w-3.5 h-3.5"></i>
+                        <span>รายละเอียดสลิปที่ซ้ำ / รูปที่ถูกคัดออก:</span>
+                    </div>
+                    <div id="upload-result-dup-list" class="max-h-40 overflow-y-auto space-y-1.5 pr-0.5"></div>
+                </div>
+
+                <button type="button" id="upload-result-ok-btn" onclick="closeUploadResultModal()"
+                    class="w-full h-12 bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-semibold rounded-2xl shadow-lg text-sm transition-all">
+                    ตกลง / ดำเนินการต่อ
+                </button>
+            </div>
+        </div>
+
         <!-- Toast แจ้งเตือน -->
         <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-[420px] hidden items-center justify-between gap-3 bg-zinc-800 border border-zinc-700 text-white px-4 py-3 rounded-2xl shadow-2xl text-xs font-medium">
             <div class="flex items-center gap-2">
@@ -555,6 +594,7 @@
         let wipeConfirmStep = false;
         let batchDraftItems = [];
         let lastBatchDupCount = 0;
+        let uploadResultCallback = null;
 
         document.addEventListener('DOMContentLoaded', () => {
             const today = getTodayString();
@@ -1133,7 +1173,7 @@
             const payload = {
                 contents: [{
                     parts: [
-                        { text: 'อ่านสลิปโอนเงินนี้ (เช่น กรุงไทย, SCB, กสิกร ฯลฯ) แล้วตอบเป็น JSON เท่านั้น โดยมีคีย์: amount (ตัวเลขยอดเงินสุทธิ), date (รูปแบบ YYYY-MM-DD แปลงปี พ.ศ. เป็น ค.ศ. เช่น 2569 -> 2026 ถ้าไม่พบให้เว้นว่าง), refCode (รหัสอ้างอิงหรือรหัสธุรกรรมบนสลิป), fromName (ชื่อผู้โอน/ต้นทาง), toName (ชื่อผู้รับ/ร้านค้าปลายทาง), note (สรุปสั้นๆ ว่าโอนไปที่ไหน เช่น "ไปยัง 7-11 (COUNTER SERVICE)"), type ("income" หรือ "expense" ค่าเริ่มต้น "expense")' },
+                        { text: 'ตรวจสอบว่ารูปนี้เป็น "สลิปโอนเงิน/ใบเสร็จการโอนเงิน/จ่ายบิล/ชำระเงินผ่าน QR ของธนาคารหรือ e-Wallet" หรือไม่ แล้วตอบเป็น JSON เท่านั้น โดยมีคีย์: isSlip (boolean เป็น true ถ้าเป็นสลิปโอนเงิน/จ่ายบิลจริง, false ถ้าเป็นรูปอื่นที่ไม่ใช่สลิป), amount (ตัวเลขยอดเงินสุทธิ ถ้าไม่ใช่สลิปให้ใส่ 0), date (รูปแบบ YYYY-MM-DD แปลงปี พ.ศ. เป็น ค.ศ. เช่น 2569 -> 2026 ถ้าไม่พบให้เว้นว่าง), refCode (รหัสอ้างอิงหรือรหัสธุรกรรมบนสลิป), fromName (ชื่อผู้โอน/ต้นทาง), toName (ชื่อผู้รับ/ร้านค้าปลายทาง), note (สรุปสั้นๆ ว่าโอนไปที่ไหน เช่น "ไปยัง 7-11 (COUNTER SERVICE)"), type ("income" หรือ "expense" ค่าเริ่มต้น "expense")' },
                         { inlineData: { mimeType, data: base64 } }
                     ]
                 }],
@@ -1167,10 +1207,21 @@
 
         async function processSlipFiles(files) {
             if (files.length === 1) {
-                showToast('กำลังอ่านสลิปและตรวจสอบรายการซ้ำ...');
+                showToast('กำลังตรวจสอบว่าเป็นสลิปหรือไม่...');
                 try {
                     const { dataUrl, base64, mimeType } = await fileToBase64(files[0]);
                     const extracted = await extractSlipWithGemini(base64, mimeType);
+                    if (extracted.isSlip === false) {
+                        showUploadResultModal({
+                            successCount: 0,
+                            dupItems: [],
+                            invalidItems: [{ name: files[0].name || 'รูปภาพที่เลือก' }],
+                            title: 'ไม่ใช่สลิปโอนเงิน!',
+                            subtitle: 'ระบบไม่อนุญาตให้อัปโหลดรูปอื่น กรุณาเลือกเฉพาะรูปสลิปโอนเงินหรือจ่ายบิลครับ',
+                            btnText: 'ปิดหน้าต่าง'
+                        });
+                        return;
+                    }
                     const cpText = formatCounterparty(extracted);
                     const candidate = {
                         type: extracted.type === 'income' ? 'income' : 'expense',
@@ -1182,42 +1233,63 @@
                     };
 
                     if (isDuplicateSlip(candidate)) {
-                        showToast('พบสลิปซ้ำ! ระบบเตือนและไม่เพิ่มรายการนี้ให้ครับ', 'error');
+                        showUploadResultModal({
+                            successCount: 0,
+                            dupItems: [candidate],
+                            title: 'พบสลิปซ้ำ!',
+                            subtitle: 'ระบบตรวจพบว่าสลิปนี้เคยบันทึกไปแล้ว จึงคัดออกให้ครับ',
+                            btnText: 'ปิดหน้าต่าง'
+                        });
                         return;
                     }
 
-                    openEntrySheet(candidate.type, false);
-                    document.getElementById('slip-preview-box').classList.remove('hidden');
-                    document.getElementById('slip-preview-img').src = dataUrl;
-                    document.getElementById('entry-has-slip').value = 'true';
-                    document.getElementById('entry-form').dataset.refCode = candidate.refCode;
-                    if (candidate.amount) document.getElementById('entry-amount').value = candidate.amount;
-                    document.getElementById('entry-date').value = candidate.date;
-                    if (cpText) document.getElementById('entry-counterparty').value = cpText;
-                    if (candidate.note) document.getElementById('entry-note').value = candidate.note;
+                    const openSingleSlipForm = () => {
+                        openEntrySheet(candidate.type, false);
+                        document.getElementById('slip-preview-box').classList.remove('hidden');
+                        document.getElementById('slip-preview-img').src = dataUrl;
+                        document.getElementById('entry-has-slip').value = 'true';
+                        document.getElementById('entry-form').dataset.refCode = candidate.refCode;
+                        if (candidate.amount) document.getElementById('entry-amount').value = candidate.amount;
+                        document.getElementById('entry-date').value = candidate.date;
+                        if (cpText) document.getElementById('entry-counterparty').value = cpText;
+                        if (candidate.note) document.getElementById('entry-note').value = candidate.note;
 
-                    document.getElementById('slip-status-badge').innerHTML = `<i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-400"></i><span class="text-emerald-400">อ่านสลิปสำเร็จ! (ไม่ซ้ำ)</span>`;
-                    document.getElementById('slip-extracted-hint').textContent = cpText || 'พิมพ์ต่อได้เลยว่าคือค่าอะไร แล้วกดบันทึก';
-                    showToast('อัปโหลดเสร็จสิ้น! ไม่พบสลิปซ้ำ');
-                    lucide.createIcons();
-                    setTimeout(() => document.getElementById('entry-note').focus(), 100);
+                        document.getElementById('slip-status-badge').innerHTML = `<i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-400"></i><span class="text-emerald-400">อ่านสลิปสำเร็จ! (ไม่ซ้ำ)</span>`;
+                        document.getElementById('slip-extracted-hint').textContent = cpText || 'พิมพ์ต่อได้เลยว่าคือค่าอะไร แล้วกดบันทึก';
+                        lucide.createIcons();
+                    };
+
+                    showUploadResultModal({
+                        successCount: 1,
+                        dupItems: [],
+                        title: 'อัปโหลดเสร็จสิ้น!',
+                        subtitle: 'ตรวจสอบแล้วเป็นสลิปจริงและไม่ซ้ำกับรายการเดิม',
+                        btnText: 'ไปตรวจสอบและบันทึก',
+                        onClose: openSingleSlipForm
+                    });
                 } catch (err) {
-                    openEntrySheet('expense', false);
-                    document.getElementById('slip-preview-box').classList.remove('hidden');
-                    document.getElementById('slip-status-badge').innerHTML = `<i data-lucide="alert-circle" class="w-3.5 h-3.5 text-amber-400"></i><span class="text-amber-300">${err.message === 'NO_API_KEY' ? 'ยังไม่ได้ใส่ API Key' : 'แนบสลิปแล้ว (กรอกยอดเองได้)'}</span>`;
-                    document.getElementById('slip-extracted-hint').textContent = 'กดฟันเฟืองมุมขวาบนเพื่อวาง Gemini API Key';
-                    lucide.createIcons();
+                    if (err && err.message === 'NO_API_KEY') {
+                        showToast('กรุณาใส่ Gemini API Key ในเมนูตั้งค่าก่อนใช้งานอ่านสลิปครับ', 'error');
+                        openSettingsModal();
+                    } else {
+                        showToast('ไม่สามารถอ่านสลิปได้ กรุณาลองใหม่อีกครั้ง', 'error');
+                    }
                 }
                 return;
             }
 
-            showToast(`กำลังอ่านสลิป ${files.length} ใบ และตรวจสลิปซ้ำ...`);
+            showToast(`กำลังตรวจสอบสลิป ${files.length} ใบ...`);
             const results = [];
-            let dupCount = 0;
+            const dupItems = [];
+            const invalidItems = [];
             for (let i = 0; i < files.length; i++) {
                 try {
                     const { base64, mimeType } = await fileToBase64(files[i]);
                     const extracted = await extractSlipWithGemini(base64, mimeType);
+                    if (extracted.isSlip === false) {
+                        invalidItems.push({ name: files[i].name || `รูปที่ ${i + 1}` });
+                        continue;
+                    }
                     const cpText = formatCounterparty(extracted);
                     const candidate = {
                         type: extracted.type === 'income' ? 'income' : 'expense',
@@ -1229,35 +1301,129 @@
                         hasSlip: true
                     };
                     if (isDuplicateSlip(candidate, results)) {
-                        dupCount++;
+                        dupItems.push(candidate);
                         continue;
                     }
                     results.push(candidate);
                 } catch (err) {
-                    results.push({
-                        type: 'expense',
-                        amount: 0,
-                        note: `รายการจากสลิป #${i + 1} (ระบุรายละเอียด)`,
-                        counterparty: '',
-                        refCode: '',
-                        date: getTodayString(),
-                        hasSlip: true
-                    });
+                    if (err && err.message === 'NO_API_KEY') {
+                        showToast('กรุณาใส่ Gemini API Key ในเมนูตั้งค่าก่อนใช้งานอ่านสลิปครับ', 'error');
+                        openSettingsModal();
+                        return;
+                    }
+                    invalidItems.push({ name: files[i].name || `รูปที่ ${i + 1}` });
                 }
             }
 
-            lastBatchDupCount = dupCount;
-            if (results.length === 0 && dupCount > 0) {
-                showToast(`อัปโหลดเสร็จสิ้น! พบสลิปซ้ำทั้งหมด ${dupCount} ใบ (คัดออกแล้ว)`, 'error');
+            lastBatchDupCount = dupItems.length;
+            if (results.length === 0 && (dupItems.length > 0 || invalidItems.length > 0)) {
+                const subParts = [];
+                if (dupItems.length > 0) subParts.push(`ซ้ำ ${dupItems.length} ใบ`);
+                if (invalidItems.length > 0) subParts.push(`ไม่ใช่สลิป ${invalidItems.length} รูป`);
+                showUploadResultModal({
+                    successCount: 0,
+                    dupItems,
+                    invalidItems,
+                    title: 'อัปโหลดเสร็จสิ้น (คัดออกทั้งหมด)',
+                    subtitle: `${subParts.join(' • ')} ระบบไม่เพิ่มรายการให้ครับ`,
+                    btnText: 'ปิดหน้าต่าง'
+                });
                 return;
             }
-            const dupSummaryText = dupCount > 0 ? `พบสลิปซ้ำ ${dupCount} ใบ (คัดออกแล้ว)` : 'ไม่มีสลิปซ้ำ';
-            showToast(`อัปโหลดเสร็จสิ้น ${results.length} ใบ • ${dupSummaryText}`);
-            openBatchModal(
-                results,
-                `อัปโหลดเสร็จสิ้น ${results.length} ใบ`,
-                `${dupSummaryText} • ตรวจสอบรายละเอียดแล้วกดบันทึกทั้งหมด`
-            );
+            const summaryParts = [];
+            summaryParts.push(dupItems.length > 0 ? `ซ้ำ ${dupItems.length} ใบ` : 'ไม่มีสลิปซ้ำ');
+            if (invalidItems.length > 0) summaryParts.push(`ไม่ใช่สลิป ${invalidItems.length} รูป (คัดออก)`);
+            const dupSummaryText = summaryParts.join(' • ');
+            showUploadResultModal({
+                successCount: results.length,
+                dupItems,
+                invalidItems,
+                title: 'อัปโหลดเสร็จสิ้น!',
+                subtitle: `ทั้งหมด ${files.length} ใบ • ${dupSummaryText}`,
+                btnText: 'ไปตรวจสอบและบันทึกทั้งหมด',
+                onClose: () => {
+                    openBatchModal(
+                        results,
+                        `อัปโหลดเสร็จสิ้น ${results.length} ใบ`,
+                        `${dupSummaryText} • ตรวจสอบรายละเอียดแล้วกดบันทึกทั้งหมด`
+                    );
+                }
+            });
+        }
+
+        function showUploadResultModal({ successCount = 0, dupItems = [], invalidItems = [], title = 'อัปโหลดเสร็จสิ้น!', subtitle = '', btnText = 'ตกลง', onClose = null }) {
+            const modal = document.getElementById('upload-result-modal');
+            const iconBox = document.getElementById('upload-result-icon-box');
+            const titleEl = document.getElementById('upload-result-title');
+            const subEl = document.getElementById('upload-result-subtitle');
+            const okCountEl = document.getElementById('upload-result-success-count');
+            const dupCountEl = document.getElementById('upload-result-dup-count');
+            const dupSection = document.getElementById('upload-result-dup-section');
+            const dupList = document.getElementById('upload-result-dup-list');
+            const okBtn = document.getElementById('upload-result-ok-btn');
+
+            const hasDup = dupItems.length > 0;
+            const hasInvalid = invalidItems.length > 0;
+            iconBox.className = `w-14 h-14 rounded-2xl flex items-center justify-center mb-3 border ${
+                successCount === 0 && (hasDup || hasInvalid)
+                    ? 'bg-rose-500/15 border-rose-500/30 text-rose-400'
+                    : (hasDup || hasInvalid)
+                        ? 'bg-sky-500/15 border-sky-500/30 text-sky-400'
+                        : 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400'
+            }`;
+            iconBox.innerHTML = `<i data-lucide="${successCount === 0 && (hasDup || hasInvalid) ? 'alert-triangle' : 'check-circle-2'}" class="w-8 h-8"></i>`;
+
+            titleEl.textContent = title;
+            subEl.textContent = subtitle;
+            okCountEl.textContent = successCount;
+            dupCountEl.textContent = dupItems.length + invalidItems.length;
+            okBtn.textContent = btnText;
+
+            const combinedHTML = [];
+            dupItems.forEach((item, i) => {
+                combinedHTML.push(`
+                    <div class="bg-zinc-900 border border-amber-500/20 rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-left">
+                        <div class="min-w-0">
+                            <p class="text-xs font-medium text-zinc-200 truncate">ซ้ำ ${i + 1}: ${escapeHTML(item.note || 'สลิปซ้ำ')}</p>
+                            <p class="text-[10px] text-zinc-400 truncate">${escapeHTML(item.date)}${item.counterparty ? ' • ' + escapeHTML(item.counterparty) : ''}</p>
+                        </div>
+                        <span class="text-xs font-bold text-amber-400 shrink-0">฿${formatMoney(item.amount || 0)}</span>
+                    </div>
+                `);
+            });
+            invalidItems.forEach((item, i) => {
+                combinedHTML.push(`
+                    <div class="bg-zinc-900 border border-rose-500/25 rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-left">
+                        <div class="min-w-0">
+                            <p class="text-xs font-medium text-rose-300 truncate">ไม่ใช่สลิป ${i + 1}: ${escapeHTML(item.name)}</p>
+                            <p class="text-[10px] text-zinc-400 truncate">ระบบคัดออกเพราะไม่พบข้อมูลการโอนเงิน</p>
+                        </div>
+                        <span class="text-[10px] font-bold text-rose-400 shrink-0">คัดออก</span>
+                    </div>
+                `);
+            });
+
+            if (combinedHTML.length > 0) {
+                dupSection.classList.remove('hidden');
+                dupList.innerHTML = combinedHTML.join('');
+            } else {
+                dupSection.classList.add('hidden');
+                dupList.innerHTML = '';
+            }
+
+            uploadResultCallback = onClose;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeUploadResultModal() {
+            const modal = document.getElementById('upload-result-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            const cb = uploadResultCallback;
+            uploadResultCallback = null;
+            if (typeof cb === 'function') cb();
         }
 
         // ==========================================
