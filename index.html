@@ -1149,7 +1149,7 @@
                     const dataUrl = String(reader.result || '');
                     const img = new Image();
                     img.onload = () => {
-                        const maxDim = 1280;
+                        const maxDim = 900;
                         let w = img.width;
                         let h = img.height;
                         if (w > maxDim || h > maxDim) {
@@ -1161,7 +1161,7 @@
                         canvas.width = w;
                         canvas.height = h;
                         canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-                        const compressedUrl = canvas.toDataURL('image/jpeg', 0.85);
+                        const compressedUrl = canvas.toDataURL('image/jpeg', 0.78);
                         resolve({ dataUrl: compressedUrl, base64: compressedUrl.split(',')[1] || '', mimeType: 'image/jpeg' });
                     };
                     img.onerror = () => resolve({ dataUrl, base64: dataUrl.split(',')[1] || '', mimeType: file.type || 'image/jpeg' });
@@ -1180,11 +1180,14 @@
             const payload = {
                 contents: [{
                     parts: [
-                        { text: 'ตรวจสอบว่ารูปนี้เป็น "สลิปโอนเงิน/ใบเสร็จการโอนเงิน/จ่ายบิล/ชำระเงินผ่าน QR ของธนาคารหรือ e-Wallet" หรือไม่ แล้วตอบเป็น JSON เท่านั้น โดยมีคีย์: isSlip (boolean เป็น true ถ้าเป็นสลิปโอนเงิน/จ่ายบิลจริง, false ถ้าเป็นรูปอื่นที่ไม่ใช่สลิป), amount (ตัวเลขยอดเงินสุทธิ ถ้าไม่ใช่สลิปให้ใส่ 0), date (รูปแบบ YYYY-MM-DD แปลงปี พ.ศ. เป็น ค.ศ. เช่น 2569 -> 2026 ถ้าไม่พบให้เว้นว่าง), refCode (รหัสอ้างอิงหรือรหัสธุรกรรมบนสลิป), fromName (ชื่อผู้โอน/ต้นทาง), toName (ชื่อผู้รับ/ร้านค้าปลายทาง), note (สรุปสั้นๆ ว่าโอนไปที่ไหน เช่น "ไปยัง 7-11 (COUNTER SERVICE)"), type ("income" หรือ "expense" ค่าเริ่มต้น "expense")' },
+                        { text: 'คุณคือระบบอ่านสลิปการเงินไทย กรุณาตรวจสอบว่ารูปนี้เป็น "สลิปโอนเงิน, ใบเสร็จชำระเงิน, จ่ายบิล, จ่ายเงินผ่าน QR, หรือหลักฐานการโอน/รับเงินจากธนาคารและ e-Wallet ในไทย" (รวมถึง Krungthai/กรุงไทย, KBank/กสิกร, SCB, BBL/กรุงเทพ, Krungsri/กรุงศรี, ttb, GSB/ออมสิน, PromptPay, TrueMoney, ShopeePay, LINE Pay ฯลฯ) หรือไม่\nข้อสำคัญ: หากในรูปมีลักษณะเป็นหลักฐานการโอน/จ่ายเงิน เช่น มีคำว่า โอนเงินสำเร็จ, จ่ายบิลสำเร็จ, จ่ายเงินผ่าน QR, จำนวนเงิน, บาท, วันที่ทำรายการ, หรือชื่อธนาคาร/QR Code ให้ตอบ isSlip: true เสมอ จะตอบ false เฉพาะกรณีที่เป็นรูปทั่วไปที่ไม่เกี่ยวกับการโอนเงินอย่างชัดเจน (เช่น รูปคน อาหาร ทิวทัศน์ มีม ภาพแชตทั่วไป)\n\nตอบเป็น JSON เท่านั้น โดยมีคีย์:\n- isSlip (boolean)\n- amount (ตัวเลขยอดเงินสุทธิ ถ้าไม่ใช่สลิปให้ใส่ 0)\n- date (รูปแบบ YYYY-MM-DD แปลงปี พ.ศ. เป็น ค.ศ. เช่น 2569 -> 2026 ถ้าไม่พบให้เว้นว่าง)\n- refCode (รหัสอ้างอิง/รหัสธุรกรรมบนสลิป ถ้าไม่พบให้เว้นว่าง)\n- fromName (ชื่อผู้โอน/ต้นทาง)\n- toName (ชื่อผู้รับ/ร้านค้าปลายทาง)\n- note (สรุปสั้นๆ ว่าโอนไปที่ไหน เช่น "ไปยัง 7-11 (COUNTER SERVICE)")\n- type ("income" หรือ "expense" ค่าเริ่มต้น "expense")' },
                         { inlineData: { mimeType, data: base64 } }
                     ]
                 }],
-                generationConfig: { responseMimeType: 'application/json' }
+                generationConfig: {
+                    responseMimeType: 'application/json',
+                    temperature: 0.1
+                }
             };
 
             const response = await fetch(apiUrl, {
@@ -1269,8 +1272,9 @@
                     showUploadResultModal({
                         successCount: 1,
                         dupItems: [],
-                        title: 'อัปโหลดเสร็จสิ้น!',
-                        subtitle: 'ตรวจสอบแล้วเป็นสลิปจริงและไม่ซ้ำกับรายการเดิม',
+                        invalidItems: [],
+                        title: 'อัปโหลดเสร็จแล้ว',
+                        subtitle: 'อ่านข้อมูลจากสลิปสำเร็จ ไม่พบสลิปซ้ำ',
                         btnText: 'ไปตรวจสอบและบันทึก',
                         onClose: openSingleSlipForm
                     });
@@ -1279,46 +1283,67 @@
                         showToast('กรุณาใส่ Gemini API Key ในเมนูตั้งค่าก่อนใช้งานอ่านสลิปครับ', 'error');
                         openSettingsModal();
                     } else {
-                        showToast('ไม่สามารถอ่านสลิปได้ กรุณาลองใหม่อีกครั้ง', 'error');
+                        showToast('อ่านสลิปไม่สำเร็จ กรุณาลองใหม่อีกครั้ง', 'error');
                     }
                 }
                 return;
             }
 
-            showToast(`กำลังตรวจสอบสลิป ${files.length} ใบ...`);
+            showToast(`กำลังตรวจสอบสลิป ${files.length} ใบ (แบบเร็ว)...`);
             const results = [];
             const dupItems = [];
             const invalidItems = [];
-            for (let i = 0; i < files.length; i++) {
-                try {
-                    const { base64, mimeType } = await fileToBase64(files[i]);
-                    const extracted = await extractSlipWithGemini(base64, mimeType);
-                    if (extracted.isSlip === false) {
-                        invalidItems.push({ name: files[i].name || `รูปที่ ${i + 1}` });
-                        continue;
+            let noApiKeyHit = false;
+            const CONCURRENCY = 3;
+
+            for (let start = 0; start < files.length; start += CONCURRENCY) {
+                const chunk = files.slice(start, start + CONCURRENCY);
+                const chunkOutcomes = await Promise.all(chunk.map(async (file, offset) => {
+                    const idx = start + offset;
+                    try {
+                        const { base64, mimeType } = await fileToBase64(file);
+                        const extracted = await extractSlipWithGemini(base64, mimeType);
+                        if (extracted.isSlip === false) {
+                            return { status: 'invalid', item: { name: file.name || `รูปที่ ${idx + 1}` } };
+                        }
+                        const cpText = formatCounterparty(extracted);
+                        const candidate = {
+                            type: extracted.type === 'income' ? 'income' : 'expense',
+                            amount: parseFloat(extracted.amount) || 0,
+                            note: extracted.note ? String(extracted.note).trim() : (extracted.toName ? `ไปยัง ${extracted.toName}` : `รายการจากสลิป #${idx + 1}`),
+                            counterparty: cpText,
+                            refCode: extracted.refCode || '',
+                            date: (extracted.date && /^\d{4}-\d{2}-\d{2}$/.test(extracted.date)) ? extracted.date : getTodayString(),
+                            hasSlip: true
+                        };
+                        return { status: 'ok', item: candidate };
+                    } catch (err) {
+                        if (err && err.message === 'NO_API_KEY') {
+                            return { status: 'no_key' };
+                        }
+                        return { status: 'invalid', item: { name: file.name || `รูปที่ ${idx + 1}` } };
                     }
-                    const cpText = formatCounterparty(extracted);
-                    const candidate = {
-                        type: extracted.type === 'income' ? 'income' : 'expense',
-                        amount: parseFloat(extracted.amount) || 0,
-                        note: extracted.note ? String(extracted.note).trim() : (extracted.toName ? `ไปยัง ${extracted.toName}` : `รายการจากสลิป #${i + 1}`),
-                        counterparty: cpText,
-                        refCode: extracted.refCode || '',
-                        date: (extracted.date && /^\d{4}-\d{2}-\d{2}$/.test(extracted.date)) ? extracted.date : getTodayString(),
-                        hasSlip: true
-                    };
-                    if (isDuplicateSlip(candidate, results)) {
-                        dupItems.push(candidate);
-                        continue;
+                }));
+
+                for (const outcome of chunkOutcomes) {
+                    if (outcome.status === 'no_key') {
+                        noApiKeyHit = true;
+                        break;
+                    } else if (outcome.status === 'invalid') {
+                        invalidItems.push(outcome.item);
+                    } else if (outcome.status === 'ok') {
+                        if (isDuplicateSlip(outcome.item, results)) {
+                            dupItems.push(outcome.item);
+                        } else {
+                            results.push(outcome.item);
+                        }
                     }
-                    results.push(candidate);
-                } catch (err) {
-                    if (err && err.message === 'NO_API_KEY') {
-                        showToast('กรุณาใส่ Gemini API Key ในเมนูตั้งค่าก่อนใช้งานอ่านสลิปครับ', 'error');
-                        openSettingsModal();
-                        return;
-                    }
-                    invalidItems.push({ name: files[i].name || `รูปที่ ${i + 1}` });
+                }
+
+                if (noApiKeyHit) {
+                    showToast('กรุณาใส่ Gemini API Key ในเมนูตั้งค่าก่อนใช้งานอ่านสลิปครับ', 'error');
+                    openSettingsModal();
+                    return;
                 }
             }
 
