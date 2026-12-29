@@ -388,8 +388,8 @@
             </div>
         </div>
 
-        <!-- BOTTOM SHEET: ยืนยันรายการจากพิมพ์ลัด หรือ หลายสลิป -->
-        <div id="batch-confirm-modal" class="fixed inset-0 z-50 hidden flex-col justify-end bg-black/80 backdrop-blur-xs">
+        <!-- BOTTOM SHEET: ยืนยันรายการจาก "+เพิ่ม..." หรือหลายสลิป -->
+        <div id="batch-confirm-modal" class="fixed inset-0 z-50 hidden flex-col justify-end bg-black/75 backdrop-blur-xs">
             <div class="flex-1" onclick="closeBatchModal()"></div>
 
             <div class="w-full max-w-[480px] mx-auto bg-darkcard border-t border-zinc-800 rounded-t-3xl p-5 pb-safe shadow-2xl animate-slide-up max-h-[88vh] flex flex-col">
@@ -397,32 +397,78 @@
 
                 <div class="flex items-center justify-between mb-3 shrink-0">
                     <div>
-                        <h3 id="batch-modal-title" class="text-base font-bold text-white flex items-center gap-2">
+                        <h2 id="batch-modal-title" class="text-base font-bold text-white flex items-center gap-2">
                             <i data-lucide="list-checks" class="w-5 h-5 text-sky-400"></i>
                             <span>ตรวจสอบรายการที่จะเพิ่ม</span>
-                        </h3>
-                        <p id="batch-modal-subtitle" class="text-xs text-zinc-400 mt-0.5">แตะสลับรายรับ/รายจ่าย หรือแก้ข้อความได้ทันที</p>
+                        </h2>
+                        <p id="batch-modal-subtitle" class="text-xs text-zinc-400 mt-0.5">แตะสลับ +รายรับ / -รายจ่าย หรือแก้ไขก่อนกดบันทึก</p>
                     </div>
-                    <button type="button" onclick="closeBatchModal()" class="w-9 h-9 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-400 hover:text-white">
+                    <button onclick="closeBatchModal()" class="w-9 h-9 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-400 hover:text-white">
                         <i data-lucide="x" class="w-4 h-4"></i>
                     </button>
                 </div>
 
-                <div id="batch-items-list" class="flex-1 overflow-y-auto space-y-2.5 pr-0.5 my-1"></div>
+                <!-- แจ้งเตือนสลิปซ้ำ -->
+                <div id="batch-dup-alert" class="hidden mb-3 bg-amber-500/15 border border-amber-500/30 rounded-xl px-3 py-2 flex items-center gap-2 text-xs text-amber-200 shrink-0">
+                    <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-400 shrink-0"></i>
+                    <span id="batch-dup-alert-text">พบสลิปซ้ำและคัดออกให้แล้ว</span>
+                </div>
 
-                <div class="pt-3 mt-2 border-t border-zinc-800 space-y-2 shrink-0">
-                    <div id="batch-dup-alert" class="hidden bg-amber-500/15 border border-amber-500/30 rounded-xl px-3 py-2 text-[11px] text-amber-200 flex items-center gap-2">
-                        <i data-lucide="copy-x" class="w-4 h-4 text-amber-400 shrink-0"></i>
-                        <span id="batch-dup-alert-text">คัดสลิปซ้ำออกแล้ว</span>
-                    </div>
-                    <button type="button" onclick="addEmptyBatchRow()" class="w-full h-10 bg-zinc-900 hover:bg-zinc-800 border border-dashed border-zinc-700 rounded-xl text-xs font-medium text-zinc-300 flex items-center justify-center gap-1.5">
-                        <i data-lucide="plus" class="w-4 h-4 text-sky-400"></i>
-                        <span>เพิ่มรายการอีกแถว</span>
+                <div id="batch-items-list" class="space-y-2.5 overflow-y-auto pr-1 flex-1 min-h-[120px] max-h-[50vh]"></div>
+
+                <div class="pt-3 mt-3 border-t border-zinc-800 space-y-2 shrink-0">
+                    <button type="button" onclick="addEmptyBatchRow()" class="w-full h-10 bg-zinc-900 hover:bg-zinc-800 border border-dashed border-zinc-700 text-zinc-300 text-xs font-medium rounded-xl flex items-center justify-center gap-1.5">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>เพิ่มรายการเองอีกแถว</span>
                     </button>
-
                     <button type="button" onclick="confirmSaveBatch()" class="w-full h-12 bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-semibold rounded-xl shadow-lg flex items-center justify-center gap-2 text-base transition-all">
                         <i data-lucide="check-check" class="w-5 h-5"></i>
                         <span id="batch-confirm-btn-text">บันทึกทั้งหมด</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL กลางจอ: แจ้งเตือนสรุปผลการอัปโหลดสลิป (สไตล์การ์ดเรียบหรู มินิมอล) -->
+        <div id="upload-result-modal" onclick="if(event.target === this) closeUploadResultModal()" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/75 backdrop-blur-md p-6">
+            <div class="w-full max-w-[330px] bg-zinc-900 border border-zinc-800 rounded-[28px] px-6 py-7 shadow-2xl text-center space-y-5">
+                
+                <!-- วงกลมสัญลักษณ์สถานะแบบเรียบง่าย -->
+                <div class="flex justify-center">
+                    <div id="upload-result-icon-box" class="w-16 h-16 rounded-full bg-zinc-800/90 border border-zinc-700 flex items-center justify-center text-emerald-400">
+                        <i data-lucide="check" class="w-8 h-8 stroke-[2.5]"></i>
+                    </div>
+                </div>
+
+                <!-- หัวข้อและรายละเอียดสั้นๆ -->
+                <div class="space-y-1.5">
+                    <h3 id="upload-result-title" class="text-xl font-bold text-zinc-50 tracking-tight">อัปโหลดเสร็จแล้ว</h3>
+                    <p id="upload-result-subtitle" class="text-[13px] text-zinc-400 leading-relaxed">บันทึกข้อมูลจากสลิปเรียบร้อย</p>
+                </div>
+
+                <!-- ป้ายแคปซูลสรุปจำนวน (เรียบง่าย ไม่รก) -->
+                <div class="flex items-center justify-center gap-2 flex-wrap">
+                    <span id="upload-result-pill-ok" class="px-3.5 py-1.5 rounded-full text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">
+                        ผ่าน <span id="upload-result-success-count" class="font-bold">0</span> ใบ
+                    </span>
+                    <span id="upload-result-pill-dup" class="hidden px-3.5 py-1.5 rounded-full text-xs font-medium bg-zinc-800 text-zinc-300 border border-zinc-700">
+                        คัดออก <span id="upload-result-dup-count" class="font-bold">0</span> รายการ
+                    </span>
+                </div>
+
+                <!-- รายการสลิปที่ซ้ำ / รูปที่คัดออก (แสดงเฉพาะตอนมี) -->
+                <div id="upload-result-dup-section" class="hidden space-y-1.5 text-left pt-1">
+                    <div id="upload-result-dup-list" class="max-h-36 overflow-y-auto space-y-1.5 pr-0.5"></div>
+                </div>
+
+                <!-- ปุ่มกดต่อ + ข้อความแตะเพื่อปิด -->
+                <div class="space-y-2.5 pt-1">
+                    <button type="button" id="upload-result-ok-btn" onclick="closeUploadResultModal()"
+                        class="w-full h-11 bg-zinc-100 hover:bg-white active:scale-[0.98] text-zinc-950 font-semibold rounded-2xl text-sm transition-all">
+                        เรียบร้อย
+                    </button>
+                    <button type="button" onclick="closeUploadResultModal()" class="text-[11px] text-zinc-500 hover:text-zinc-300 transition-colors">
+                        แตะพื้นที่ว่างเพื่อปิด
                     </button>
                 </div>
             </div>
@@ -507,45 +553,6 @@
                         <span id="wipe-all-text">ล้างข้อมูลทั้งหมดในเครื่อง</span>
                     </button>
                 </div>
-            </div>
-        </div>
-
-        <!-- MODAL กลางจอ: แจ้งเตือนสรุปผลการอัปโหลดสลิป (เห็นชัดเจน) -->
-        <div id="upload-result-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-5">
-            <div class="w-full max-w-[380px] bg-darkcard border border-zinc-700/90 rounded-3xl p-5 shadow-2xl space-y-4">
-                <div class="flex flex-col items-center text-center">
-                    <div id="upload-result-icon-box" class="w-14 h-14 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 mb-3">
-                        <i data-lucide="check-circle-2" class="w-8 h-8"></i>
-                    </div>
-                    <h3 id="upload-result-title" class="text-lg font-bold text-white">อัปโหลดเสร็จสิ้น!</h3>
-                    <p id="upload-result-subtitle" class="text-xs text-zinc-400 mt-1">สรุปผลการตรวจสอบสลิปทั้งหมด</p>
-                </div>
-
-                <!-- กล่องสรุปตัวเลข -->
-                <div class="grid grid-cols-2 gap-2.5">
-                    <div class="bg-emerald-500/10 border border-emerald-500/25 rounded-2xl p-3 text-center">
-                        <div class="text-[11px] text-emerald-300/80">อ่านสำเร็จ (ไม่ซ้ำ)</div>
-                        <div id="upload-result-success-count" class="text-2xl font-bold text-emerald-400 mt-0.5">0</div>
-                    </div>
-                    <div class="bg-amber-500/10 border border-amber-500/25 rounded-2xl p-3 text-center">
-                        <div class="text-[11px] text-amber-300/80">พบสลิปซ้ำ / คัดออก</div>
-                        <div id="upload-result-dup-count" class="text-2xl font-bold text-amber-400 mt-0.5">0</div>
-                    </div>
-                </div>
-
-                <!-- รายการสลิปที่ซ้ำ -->
-                <div id="upload-result-dup-section" class="hidden space-y-2">
-                    <div class="text-xs font-semibold text-amber-300 flex items-center gap-1.5">
-                        <i data-lucide="copy-x" class="w-3.5 h-3.5"></i>
-                        <span>รายละเอียดสลิปที่ซ้ำ / รูปที่ถูกคัดออก:</span>
-                    </div>
-                    <div id="upload-result-dup-list" class="max-h-40 overflow-y-auto space-y-1.5 pr-0.5"></div>
-                </div>
-
-                <button type="button" id="upload-result-ok-btn" onclick="closeUploadResultModal()"
-                    class="w-full h-12 bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-semibold rounded-2xl shadow-lg text-sm transition-all">
-                    ตกลง / ดำเนินการต่อ
-                </button>
             </div>
         </div>
 
@@ -1330,75 +1337,89 @@
                 });
                 return;
             }
+
             const summaryParts = [];
             summaryParts.push(dupItems.length > 0 ? `ซ้ำ ${dupItems.length} ใบ` : 'ไม่มีสลิปซ้ำ');
             if (invalidItems.length > 0) summaryParts.push(`ไม่ใช่สลิป ${invalidItems.length} รูป (คัดออก)`);
             const dupSummaryText = summaryParts.join(' • ');
+
             showUploadResultModal({
                 successCount: results.length,
                 dupItems,
                 invalidItems,
                 title: 'อัปโหลดเสร็จสิ้น!',
                 subtitle: `ทั้งหมด ${files.length} ใบ • ${dupSummaryText}`,
-                btnText: 'ไปตรวจสอบและบันทึกทั้งหมด',
+                btnText: `ไปตรวจสอบและบันทึก (${results.length} รายการ)`,
                 onClose: () => {
                     openBatchModal(
                         results,
-                        `อัปโหลดเสร็จสิ้น ${results.length} ใบ`,
-                        `${dupSummaryText} • ตรวจสอบรายละเอียดแล้วกดบันทึกทั้งหมด`
+                        `อัปโหลดสลิป ${results.length} รายการ`,
+                        'ตรวจสอบความถูกต้องหรือสลับรายรับ/รายจ่ายก่อนบันทึก'
                     );
                 }
             });
         }
 
-        function showUploadResultModal({ successCount = 0, dupItems = [], invalidItems = [], title = 'อัปโหลดเสร็จสิ้น!', subtitle = '', btnText = 'ตกลง', onClose = null }) {
+        function showUploadResultModal({ successCount = 0, dupItems = [], invalidItems = [], title = 'อัปโหลดเสร็จแล้ว', subtitle = '', btnText = 'เรียบร้อย', onClose = null }) {
             const modal = document.getElementById('upload-result-modal');
             const iconBox = document.getElementById('upload-result-icon-box');
             const titleEl = document.getElementById('upload-result-title');
             const subEl = document.getElementById('upload-result-subtitle');
             const okCountEl = document.getElementById('upload-result-success-count');
             const dupCountEl = document.getElementById('upload-result-dup-count');
+            const pillOk = document.getElementById('upload-result-pill-ok');
+            const pillDup = document.getElementById('upload-result-pill-dup');
             const dupSection = document.getElementById('upload-result-dup-section');
             const dupList = document.getElementById('upload-result-dup-list');
             const okBtn = document.getElementById('upload-result-ok-btn');
 
             const hasDup = dupItems.length > 0;
             const hasInvalid = invalidItems.length > 0;
-            iconBox.className = `w-14 h-14 rounded-2xl flex items-center justify-center mb-3 border ${
-                successCount === 0 && (hasDup || hasInvalid)
-                    ? 'bg-rose-500/15 border-rose-500/30 text-rose-400'
-                    : (hasDup || hasInvalid)
-                        ? 'bg-sky-500/15 border-sky-500/30 text-sky-400'
-                        : 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400'
-            }`;
-            iconBox.innerHTML = `<i data-lucide="${successCount === 0 && (hasDup || hasInvalid) ? 'alert-triangle' : 'check-circle-2'}" class="w-8 h-8"></i>`;
+            const totalRemoved = dupItems.length + invalidItems.length;
+
+            if (successCount === 0 && (hasDup || hasInvalid)) {
+                iconBox.className = 'w-16 h-16 rounded-full bg-zinc-800 border border-rose-500/30 flex items-center justify-center text-rose-400';
+                iconBox.innerHTML = `<i data-lucide="x" class="w-8 h-8 stroke-[2.5]"></i>`;
+            } else if (hasDup || hasInvalid) {
+                iconBox.className = 'w-16 h-16 rounded-full bg-zinc-800 border border-sky-500/30 flex items-center justify-center text-sky-400';
+                iconBox.innerHTML = `<i data-lucide="check" class="w-8 h-8 stroke-[2.5]"></i>`;
+            } else {
+                iconBox.className = 'w-16 h-16 rounded-full bg-zinc-800 border border-emerald-500/30 flex items-center justify-center text-emerald-400';
+                iconBox.innerHTML = `<i data-lucide="check" class="w-8 h-8 stroke-[2.5]"></i>`;
+            }
 
             titleEl.textContent = title;
             subEl.textContent = subtitle;
             okCountEl.textContent = successCount;
-            dupCountEl.textContent = dupItems.length + invalidItems.length;
+            dupCountEl.textContent = totalRemoved;
             okBtn.textContent = btnText;
 
+            if (successCount > 0) pillOk.classList.remove('hidden');
+            else pillOk.classList.add('hidden');
+
+            if (totalRemoved > 0) pillDup.classList.remove('hidden');
+            else pillDup.classList.add('hidden');
+
             const combinedHTML = [];
-            dupItems.forEach((item, i) => {
+            dupItems.forEach((item) => {
                 combinedHTML.push(`
-                    <div class="bg-zinc-900 border border-amber-500/20 rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-left">
+                    <div class="bg-zinc-950/70 border border-zinc-800 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
                         <div class="min-w-0">
-                            <p class="text-xs font-medium text-zinc-200 truncate">ซ้ำ ${i + 1}: ${escapeHTML(item.note || 'สลิปซ้ำ')}</p>
-                            <p class="text-[10px] text-zinc-400 truncate">${escapeHTML(item.date)}${item.counterparty ? ' • ' + escapeHTML(item.counterparty) : ''}</p>
+                            <p class="text-[12px] font-medium text-zinc-200 truncate">${escapeHTML(item.note || 'สลิปซ้ำ')}</p>
+                            <p class="text-[10px] text-zinc-500 truncate">ซ้ำ • ${escapeHTML(item.date)}</p>
                         </div>
-                        <span class="text-xs font-bold text-amber-400 shrink-0">฿${formatMoney(item.amount || 0)}</span>
+                        <span class="text-xs font-semibold text-zinc-300 shrink-0">฿${formatMoney(item.amount || 0)}</span>
                     </div>
                 `);
             });
-            invalidItems.forEach((item, i) => {
+            invalidItems.forEach((item) => {
                 combinedHTML.push(`
-                    <div class="bg-zinc-900 border border-rose-500/25 rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-left">
+                    <div class="bg-zinc-950/70 border border-zinc-800 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
                         <div class="min-w-0">
-                            <p class="text-xs font-medium text-rose-300 truncate">ไม่ใช่สลิป ${i + 1}: ${escapeHTML(item.name)}</p>
-                            <p class="text-[10px] text-zinc-400 truncate">ระบบคัดออกเพราะไม่พบข้อมูลการโอนเงิน</p>
+                            <p class="text-[12px] font-medium text-zinc-300 truncate">${escapeHTML(item.name)}</p>
+                            <p class="text-[10px] text-rose-400/90 truncate">ไม่ใช่สลิปโอนเงิน</p>
                         </div>
-                        <span class="text-[10px] font-bold text-rose-400 shrink-0">คัดออก</span>
+                        <span class="text-[10px] font-medium text-zinc-500 shrink-0">คัดออก</span>
                     </div>
                 `);
             });
