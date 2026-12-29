@@ -1198,6 +1198,7 @@
 
                     document.getElementById('slip-status-badge').innerHTML = `<i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-400"></i><span class="text-emerald-400">อ่านสลิปสำเร็จ! (ไม่ซ้ำ)</span>`;
                     document.getElementById('slip-extracted-hint').textContent = cpText || 'พิมพ์ต่อได้เลยว่าคือค่าอะไร แล้วกดบันทึก';
+                    showToast('อัปโหลดเสร็จสิ้น! ไม่พบสลิปซ้ำ');
                     lucide.createIcons();
                     setTimeout(() => document.getElementById('entry-note').focus(), 100);
                 } catch (err) {
@@ -1247,13 +1248,15 @@
 
             lastBatchDupCount = dupCount;
             if (results.length === 0 && dupCount > 0) {
-                showToast(`สลิปทั้ง ${dupCount} ใบซ้ำกับที่มีอยู่แล้ว ระบบคัดออกให้ทั้งหมดครับ`, 'error');
+                showToast(`อัปโหลดเสร็จสิ้น! พบสลิปซ้ำทั้งหมด ${dupCount} ใบ (คัดออกแล้ว)`, 'error');
                 return;
             }
+            const dupSummaryText = dupCount > 0 ? `พบสลิปซ้ำ ${dupCount} ใบ (คัดออกแล้ว)` : 'ไม่มีสลิปซ้ำ';
+            showToast(`อัปโหลดเสร็จสิ้น ${results.length} ใบ • ${dupSummaryText}`);
             openBatchModal(
                 results,
-                `อัปโหลดสลิปสำเร็จ ${results.length} ใบ` + (dupCount > 0 ? ` (ตัดซ้ำ ${dupCount} ใบ)` : ''),
-                'ตรวจสอบว่าโอนไปที่ไหน/มาจากไหน แล้วกดบันทึกทั้งหมด'
+                `อัปโหลดเสร็จสิ้น ${results.length} ใบ`,
+                `${dupSummaryText} • ตรวจสอบรายละเอียดแล้วกดบันทึกทั้งหมด`
             );
         }
 
